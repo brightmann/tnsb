@@ -10,10 +10,10 @@ const ContentSecurityPolicy = `
   script-src 'self' 'unsafe-eval' 'unsafe-inline' giscus.app analytics.umami.is;
   style-src 'self' 'unsafe-inline';
   img-src * blob: data:;
-  media-src *.s3.amazonaws.com;
+  media-src 'self' *.s3.amazonaws.com;
   connect-src *;
   font-src 'self';
-  frame-src giscus.app www.youtube.com youtube.com
+  frame-src giscus.app www.youtube.com youtube.com www.youtube-nocookie.com
 `
 
 const securityHeaders = [
@@ -69,26 +69,21 @@ module.exports = () => {
     reactStrictMode: true,
     trailingSlash: false,
     pageExtensions: ['ts', 'tsx', 'js', 'jsx', 'md', 'mdx'],
-    eslint: {
-      dirs: ['app', 'components', 'layouts', 'scripts'],
-    },
     images: {
       remotePatterns: [
         {
           protocol: 'https',
           hostname: 'picsum.photos',
         },
+        { protocol: 'https', hostname: 'x0.ifengimg.com' },
       ],
       unoptimized,
     },
-    async headers() {
-      return [
-        {
-          source: '/(.*)',
-          headers: securityHeaders,
-        },
-      ]
-    },
+    ...(!output && {
+      async headers() {
+        return [{ source: '/(.*)', headers: securityHeaders }]
+      },
+    }),
     webpack: (config, options) => {
       config.module.rules.push({
         test: /\.svg$/,
@@ -99,3 +94,6 @@ module.exports = () => {
     },
   })
 }
+
+// The Workers static build uses the same security headers.
+module.exports.securityHeaders = securityHeaders
